@@ -1,0 +1,69 @@
+{
+  "brokers": [
+    {
+      "id": "broker-1",
+      "listeners": [
+        {
+          "id": "ext",
+          "scope": "external",
+          "bind": "10.0.0.10:9092",
+          "advertised": "kafka.example.com:9092"
+        },
+        {
+          "id": "mgmt",
+          "scope": "external",
+          "reusable": true,
+          "bootstrapOnly": true,
+          "bind": "10.0.0.1:9100",
+          "advertised": "mgmt.example.com:9100"
+        }
+      ]
+    }
+  ],
+  "dns": [
+    { "host": "kafka.example.com", "atMs": 0, "records": [{ "ip": "10.0.0.10", "ttlMs": 120000 }] },
+    { "host": "mgmt.example.com", "atMs": 0, "records": [{ "ip": "10.0.0.1", "ttlMs": 120000 }] },
+    { "host": "kafka-new.example.com", "atMs": 9000, "records": [{ "ip": "10.0.0.20", "ttlMs": 10000 }] }
+  ],
+  "clients": [
+    {
+      "id": "app",
+      "scopes": ["external"],
+      "bootstrap": ["mgmt.example.com:9100"],
+      "ipPreference": "v4",
+      "metadataMaxAgeMs": 5000
+    }
+  ],
+  "events": [
+    { "type": "client_attempt", "atMs": 1000, "clientId": "app" },
+    {
+      "type": "listener_migration",
+      "atMs": 10000,
+      "brokerId": "broker-1",
+      "restartRequired": false,
+      "changes": [
+        {
+          "listenerId": "ext",
+          "bind": "10.0.0.20:9094",
+          "advertised": "kafka-new.example.com:9094"
+        }
+      ]
+    },
+    { "type": "client_attempt", "atMs": 12000, "clientId": "app" },
+    {
+      "type": "listener_migration",
+      "atMs": 20000,
+      "brokerId": "broker-1",
+      "restartRequired": true,
+      "changes": [
+        {
+          "listenerId": "ext",
+          "bind": "10.0.0.20:9095",
+          "advertised": "kafka-new.example.com:9095"
+        }
+      ]
+    },
+    { "type": "broker_restart", "atMs": 30000, "brokerId": "broker-1" },
+    { "type": "client_attempt", "atMs": 32000, "clientId": "app" }
+  ]
+}
